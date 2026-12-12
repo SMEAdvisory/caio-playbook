@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CAIO client engagement playbook</title>
+  <meta name="description" content="The client-facing workflow through a CAIO engagement, stage by stage, above the full inventory of 57 documents, filterable by workflow stage, folder, template type and status.">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #F6F5F2;
+      --paper: #FFFFFF;
+      --ink: #1C211F;
+      --muted: #3E4A46;
+      --label: #44514D;
+      --line: #E3E1DB;
+      --line-strong: #D3D8D5;
+      --teal: #0F766E;
+      --teal-dark: #115E59;
+      --teal-soft: #F3FAF8;
+      --teal-line: #B7D6D1;
+      --shadow-line: #E7E4DE;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { scroll-behavior: auto; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      border-top: 4px solid var(--teal);
+    }
+
+    h1, h2, h3, p { margin: 0; }
+
+    button, select { font: inherit; color: inherit; }
+
+    button { cursor: pointer; }
+
+    table { border-collapse: collapse; width: 100%; }
+
+    :focus { outline: none; }
+
+    :focus-visible {
+      outline: 2px solid var(--teal);
+      outline-offset: 2px;
+    }
+
+    ::selection { background: #D5EBE7; }
+
+    .wrap {
+      width: min(1180px, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 1.75rem 0 3.5rem;
+    }
+
+    h1 {
+      font-size: clamp(1.65rem, 1.15rem + 1.5vw, 2.125rem);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      font-weight: 650;
+      max-width: 22ch;
+    }
+
+    .lede {
+      margin-top: 0.7rem;
+      max-width: 68ch;
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.55;
+    }
+
+    section { margin-top: 2.35rem; }
+
+    #documents {
+      scroll-margin-top: 12px;
+      padding-bottom: 100vh;
+    }
+
+    h2 {
+      display: inline-block;
+      font-size: 1.25rem;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      font-weight: 650;
+      padding-bottom: 0.28rem;
+      border-bottom: 2px solid var(--teal);
+    }
+
+    .caption {
+      margin-top: 0.8rem;
+      max-width: 78ch;
+      color: var(--muted);
+      font-size: 0.98rem;
+      line-height: 1.55;
+    }
+
+    #doc-count { color: var(--ink); font-weight: 650; }
+
+    .flow {
+      list-style: none;
+      margin: 1.15rem 0 0;
+      padding: 0;
+    }
+
+    .stage {
+      display: grid;
+      grid-template-columns: 2.5rem minmax(0, 1fr);
+      column-gap: 0.85rem;
+      position: relative;
+      padding-bottom: 1rem;
+    }
+
+    .stage:last-child { padding-bottom: 0; }
+
+    .stage:not(:last-child)::before {
+      content: "";
+      position: absolute;
+      left: 1.125rem;
+      top: 2.25rem;
+      bottom: 0;
+      width: 2px;
+      background: var(--teal-line);
+    }
+
+    .stage-index {
+      position: relative;
+      z-index: 1;
+    }
+
+    .stage-index span {
+      display: grid;
+      place-items: center;
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: 50%;
+      background: var(--teal);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+
+    .stage.is-active .stage-index span {
+      outline: 3px solid #D5EBE7;
+      outline-offset: 2px;
+    }
+
+    .stage-body {
+      min-width: 0;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-left: 3px solid transparent;
+      border-radius: 10px;
+      padding: 0.7rem 1rem 0.95rem;
+    }
+
+    .stage.is-active .stage-body {
+      background: var(--teal-soft);
+      border-color: var(--teal-line);
+      border-left-color: var(--teal);
+    }
+
+    .stage h3 {
+      margin: 0;
+      font-size: 1.0625rem;
+      font-weight: 650;
+      line-height: 1.3;
+    }
+
+    .stage-jump,
+    .template-jump {
+      background: none;
+      border: 0;
+      padding: 0;
+      text-align: left;
+      color: var(--teal-dark);
+    }
+
+    .stage-jump {
+      font-weight: 650;
+      text-decoration: none;
+      min-height: 2.5rem;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .stage-jump:hover,
+    .template-jump:hover { text-decoration: underline; text-underline-offset: 0.15em; }
+
+    .stage-note,
+    .quiet {
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .stage-note { margin-top: 0.15rem; }
+
+    .quiet { margin-top: 0.7rem; }
+
+    .mini-table { margin-top: 0.75rem; font-size: 0.95rem; }
+
+    .mini-table th,
+    .doc-table th {
+      text-align: left;
+      font-size: 0.75rem;
+      font-weight: 650;
+      color: var(--label);
+      letter-spacing: 0.01em;
+      padding: 0.35rem 0.7rem 0.4rem 0;
+      border-bottom: 1px solid var(--line);
+      vertical-align: bottom;
+    }
+
+    .mini-table td {
+      padding: 0.55rem 0.7rem 0.55rem 0;
+      border-bottom: 1px solid var(--shadow-line);
+      vertical-align: top;
+      line-height: 1.4;
+    }
+
+    .mini-table tr:last-child td { border-bottom: 0; }
+
+    .template-jump {
+      font-weight: 650;
+      color: var(--teal);
+      text-decoration: underline;
+      text-decoration-color: #8FBFB8;
+      text-underline-offset: 0.16em;
+      line-height: 1.35;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 8px;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.75rem;
+      margin: 1rem 0 1rem;
+      padding: 0.9rem;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    .filters {
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.9fr);
+      gap: 0.75rem 0.85rem;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+
+    .field span {
+      font-size: 0.75rem;
+      font-weight: 650;
+      color: var(--label);
+    }
+
+    select {
+      width: 100%;
+      min-height: 44px;
+      appearance: none;
+      background-color: #fff;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%230F766E' d='M1.1 1.2 6 6.1 10.9 1.2'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      padding: 0.45rem 2rem 0.45rem 0.7rem;
+      line-height: 1.3;
+    }
+
+    select:hover { border-color: var(--teal); }
+
+    .show-all {
+      min-height: 44px;
+      padding: 0.4rem 0.95rem;
+      background: #fff;
+      color: var(--teal-dark);
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      font-weight: 650;
+    }
+
+    .show-all:hover { border-color: var(--teal); background: var(--teal-soft); }
+
+    .show-all.is-filtered {
+      border-color: var(--teal);
+      background: var(--teal-soft);
+    }
+
+    .table-wrap {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: auto;
+    }
+
+    .doc-table { font-size: 0.9375rem; min-width: 980px; table-layout: fixed; }
+
+    .doc-table th:nth-child(1) { width: 4.25rem; }
+    .doc-table th:nth-child(2) { width: 20%; }
+    .doc-table th:nth-child(3) { width: 11%; }
+    .doc-table th:nth-child(4) { width: 32%; }
+    .doc-table th:nth-child(5) { width: 8.25rem; }
+    .doc-table th:nth-child(6) { width: 13%; }
+    .doc-table th:nth-child(7) { width: 11rem; }
+
+    .doc-table th { white-space: nowrap; }
+
+    .doc-table th {
+      background: #F3F2EE;
+      padding: 0.65rem 0.75rem;
+      position: sticky;
+      top: 0;
+    }
+
+    .doc-table td {
+      padding: 0.7rem 0.75rem;
+      border-bottom: 1px solid var(--shadow-line);
+      vertical-align: top;
+      line-height: 1.45;
+      overflow-wrap: break-word;
+    }
+
+    .doc-table tr:last-child td { border-bottom: 0; }
+
+    .doc-table tbody tr:hover td { background: #F7FBFA; }
+
+    .doc-name { font-weight: 650; color: var(--ink); }
+
+    .doc-title { font-weight: 650; }
+
+    .doc-link {
+      color: var(--teal-dark);
+      font-weight: 650;
+      text-decoration: underline;
+      text-decoration-color: #8FBFB8;
+      text-underline-offset: 0.16em;
+    }
+
+    .doc-link:hover { text-decoration-color: var(--teal); }
+
+    .pdf-link {
+      display: inline-block;
+      margin-left: 0.4rem;
+      padding: 0.02rem 0.38rem 0.06rem;
+      border: 1px solid var(--teal-line);
+      border-radius: 999px;
+      color: var(--teal-dark);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      line-height: 1.4;
+      text-decoration: none;
+      vertical-align: 0.12em;
+      white-space: nowrap;
+    }
+
+    .pdf-link:hover { background: var(--teal-soft); border-color: var(--teal); }
+
+    .kit-link { margin-top: 0.9rem; }
+
+    .kit-link a {
+      color: var(--teal-dark);
+      font-weight: 650;
+      text-decoration: underline;
+      text-decoration-color: #8FBFB8;
+      text-underline-offset: 0.16em;
+    }
+
+    .kit-link a:hover { text-decoration-color: var(--teal); }
+
+    .tag-existing { color: var(--teal-dark); font-weight: 650; }
+
+    .tag-new { color: var(--muted); font-weight: 650; }
+
+    .cards { display: none; }
+
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.9rem 0.95rem 1rem;
+    }
+
+    .card + .card { margin-top: 0.75rem; }
+
+    .eyebrow {
+      font-size: 0.72rem;
+      font-weight: 650;
+      color: var(--label);
+      margin-bottom: 0.15rem;
+    }
+
+    .card h3 {
+      font-size: 1.05rem;
+      line-height: 1.35;
+      font-weight: 650;
+    }
+
+    .card dl {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.7rem 0.9rem;
+      margin: 0.85rem 0 0;
+    }
+
+    .card dt {
+      font-size: 0.72rem;
+      font-weight: 650;
+      color: var(--label);
+      margin-bottom: 0.12rem;
+    }
+
+    .card dd {
+      margin: 0;
+      overflow-wrap: break-word;
+      line-height: 1.4;
+    }
+
+    .span-2 { grid-column: 1 / -1; }
+
+    [hidden] { display: none !important; }
+
+    @media (max-width: 1099px) {
+      .table-wrap { display: none; }
+      .cards { display: block; }
+    }
+
+    @media (max-width: 860px) {
+      .filters { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .wrap { width: min(1180px, calc(100% - 1.25rem)); padding-top: 1.25rem; }
+
+      .filters { grid-template-columns: 1fr; }
+
+      .stage { grid-template-columns: 2.15rem minmax(0, 1fr); column-gap: 0.65rem; }
+
+      .stage:not(:last-child)::before { left: 0.95rem; }
+
+      .stage-index span { width: 1.9rem; height: 1.9rem; font-size: 0.85rem; }
+
+      .stage:not(:last-child)::before { top: 1.9rem; }
+
+      .stage-body { padding: 0.65rem 0.75rem 0.8rem; }
+
+      .mini-table thead { display: none; }
+
+      .mini-table,
+      .mini-table tbody,
+      .mini-table tr,
+      .mini-table td { display: block; width: auto; }
+
+      .mini-table td {
+        border: 0;
+        padding: 0.15rem 0;
+      }
+
+      .mini-table tr {
+        padding: 0.65rem 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .mini-table tr:last-child { border-bottom: 0; padding-bottom: 0; }
+
+      .mini-table td::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 650;
+        color: var(--label);
+        margin-bottom: 0.08rem;
+      }
+
+      .template-jump { display: inline-block; padding: 0.15rem 0; }
+
+      .card dl { grid-template-columns: 1fr; }
+
+      .span-2 { grid-column: auto; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { scroll-behavior: auto !important; }
+    }
+
+    @media print {
+      body { background: #fff; border-top: 0; }
+      .toolbar, .cards { display: none !important; }
+      .table-wrap { display: block !important; overflow: visible; }
+      .doc-table { min-width: 0; }
+      .stage { break-inside: avoid; }
+      .stage::before { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>CAIO client engagement playbook</h1>
+      <p class="lede">The client-facing workflow through a CAIO engagement, stage by stage, above the full inventory of 57 documents, filterable by workflow stage, folder, template type and status.</p>
+      <p class="kit-link"><a id="kit-folder" href="https://drive.google.com/drive/folders/1MtY0hM2PJxCIjL1EXALBTusjr2xKy0bf" target="_blank" rel="noopener noreferrer">Open the CAIO Client Kit folder</a></p>
+    </header>
+
+    <main>
+      <section aria-labelledby="workflow-heading">
+        <h2 id="workflow-heading">Client workflow</h2>
+        <p class="caption" id="workflow-caption"></p>
+        <ol class="flow" id="flow"></ol>
+      </section>
+
+      <section id="documents" aria-labelledby="documents-heading">
+        <h2 id="documents-heading">All documents</h2>
+        <p class="caption" id="doc-caption"><strong id="doc-count"></strong><span id="doc-stage-note"></span></p>
+        <div class="toolbar">
+          <div class="filters">
+            <label class="field">
+              <span>Workflow stage</span>
+              <select id="filter-stage"></select>
+            </label>
+            <label class="field">
+              <span>Folder</span>
+              <select id="filter-folder"></select>
+            </label>
+            <label class="field">
+              <span>Template type</span>
+              <select id="filter-type"></select>
+            </label>
+            <label class="field">
+              <span>Status</span>
+              <select id="filter-status"></select>
+            </label>
+          </div>
+          <button type="button" class="show-all" id="show-all">Show all</button>
+        </div>
+        <div class="table-wrap">
+          <table class="doc-table" id="doc-table">
+            <thead>
+              <tr>
+                <th scope="col">Folder</th>
+                <th scope="col">Document</th>
+                <th scope="col">Type</th>
+                <th scope="col">Purpose</th>
+                <th scope="col">Pages</th>
+                <th scope="col">Status</th>
+                <th scope="col">Workflow stage</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="cards" id="doc-cards"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const DATA = {"FOLDERS":[{"id":"00","name":"00 Practice setup (one-time)","note":"Done once for SME Advisory, before the first paid engagement"},{"id":"01","name":"01 Prospecting and outreach","note":"Finding the business and opening the door without pitching"},{"id":"02","name":"02 Assessment offer and contracting","note":"The fixed-fee front door and the paper signed before work starts"},{"id":"03","name":"03 Discovery: interviews and walkthroughs","note":"Week one of the assessment fortnight, inside the business"},{"id":"04","name":"04 Analysis and sizing","note":"Week two at the desk: loaded hour, tally, opportunities"},{"id":"05","name":"05 Risk and governance","note":"Risk snapshot for the report, then the governance kit"},{"id":"06","name":"06 Findings report and meeting","note":"The decision document and the meeting that closes the retainer"},{"id":"07","name":"07 Proposal, pilots and builds","note":"After the yes: scope, baselines, pilots, specs, handover"},{"id":"08","name":"08 Ongoing monthly service","note":"The rhythm that keeps the seat: weekly, monthly, quarterly"}],"DOCS":[{"f":"00","name":"Professional indemnity insurance (plus cyber; public liability if on site)","type":"One-time practice item","purpose":"Cover in the low millions, work declared as AI consulting and implementation; certificate ready for clients; yearly broker check","pages":"322–323, 327, 453","status":"Existing to-do","todo":"Get professional indemnity insurance","stage":"Internal / practice"},{"f":"00","name":"Xero invoicing and retainer direct debit","type":"One-time practice item","purpose":"Invoicing tool with direct debit; retainers paid in advance on the 1st; deposit terms written into the project template","pages":"323–324, 327","status":"Existing to-do","todo":"Create an invoice in Xero from SME Advisory","stage":"Internal / practice"},{"f":"00","name":"Entity, accountant and bookkeeping rhythm","type":"One-time practice item","purpose":"Trade through a company, with a small-business accountant setting tax and bookkeeping before the first invoice","pages":"323, 327","status":"New","stage":"Internal / practice"},{"f":"00","name":"Rate card","type":"Framework","purpose":"Three pricing models (project, retainer, value share), four size bands and a fixed assessment fee; reviewed every three months","pages":"311–318, 520","status":"New","stage":"Internal / practice"},{"f":"00","name":"SME Advisory's own governance kit","type":"One-time practice item","purpose":"Your own register, one-page policy, sign-off rules and incident log, so you practise what you sell","pages":"262","status":"Existing to-do","todo":"Governance layer","stage":"Internal / practice"},{"f":"00","name":"Honest P&L and churn drill","type":"Framework","purpose":"Forward P&L at one, three and five clients; one-page plan for the day the biggest client gives notice","pages":"328–336","status":"New","stage":"Internal / practice"},{"f":"00","name":"Proof page","type":"One-time practice item","purpose":"One page or simple site showing measured results to strangers","pages":"520","status":"New","stage":"Internal / practice"},{"f":"01","name":"Empty-seat map: list of 50 target businesses","type":"Framework","purpose":"Spreadsheet of 50 targets with evidence of signals and money, pain and access scores; deep-scan the top ten","pages":"267–275, 518","status":"Existing to-do","todo":"AI research of 50 businesses","stage":"Internal: prospecting"},{"f":"01","name":"Shadow audit memo (Appendix F2)","type":"Template","purpose":"Two-page unsolicited diagnosis: what I noticed, what it likely costs, what I would do, who I am","pages":"156–165, 276–284, 450–451","status":"New","stage":"1. First contact"},{"f":"01","name":"Outreach tracker","type":"Template","purpose":"One row per company: memo, call, second email, LinkedIn, reply, meeting, assessment; reviewed weekly","pages":"281, 284","status":"New","stage":"Internal: prospecting"},{"f":"02","name":"Assessment offer one-pager","type":"Template","purpose":"What the paid assessment is, its six components, the two-week timeline, the fixed price, what the owner keeps","pages":"286–289, 293, 520","status":"New","stage":"1. First contact"},{"f":"02","name":"Engagement letter template","type":"Template","purpose":"Lawyer-drafted once from the Appendix F3 checklist and the 12-point outline: scope, fees, IP, data, AI clauses, liability, insurance","pages":"319–321, 398–400, 452–453","status":"Existing to-do","todo":"Create an engagement letter as per page 319","stage":"2. Contracting before the assessment","also":"5. Proposal and engagement letter"},{"f":"02","name":"Third-party services schedule","type":"Template","purpose":"Schedule to the letter listing every outside service used; becomes the client's vendor register","pages":"400","status":"New","stage":"5. Proposal and engagement letter"},{"f":"03","name":"Assessment fortnight checklist","type":"Checklist","purpose":"Week one inside (interviews, process walk, tool audit); week two at the desk (baselines, table, report, check the two shakiest numbers)","pages":"287–289","status":"New","stage":"Internal: assessment working docs"},{"f":"03","name":"Interview guide: owner or chief executive","type":"Template","purpose":"90 minutes, five sections in order: the business, repetition, leaks, information, past and future; record and transcribe","pages":"196–200, 374–375","status":"Existing to-do","todo":"Findings meeting artifacts (interview questions)","stage":"Internal: assessment working docs"},{"f":"03","name":"Interview guide: function leads and operators","type":"Template","purpose":"60 to 90 minute function-lead set and 30-minute staff set (walk me through yesterday; show me, timed)","pages":"201–202, 375–376","status":"Existing to-do","todo":"Findings meeting artifacts (interview questions)","stage":"Internal: assessment working docs"},{"f":"03","name":"Diagnostic question bank selector (Appendix I)","type":"Framework","purpose":"150 questions in 13 sections; pick 15 to 25 per engagement once the opening tells you which functions matter","pages":"489–500","status":"Existing to-do","todo":"Findings meeting artifacts (interview questions)","stage":"Internal: assessment working docs"},{"f":"03","name":"Interview notes capture sheet","type":"Template","purpose":"Per process: trigger, frequency, who, time, systems in and out, cost of failure; plus the owner's exact words","pages":"200–201","status":"New","stage":"Internal: assessment working docs"},{"f":"03","name":"Process walk timing sheet","type":"Template","purpose":"Stopwatch four real runs per task; record mean, range, names and dates","pages":"288, 376, 383","status":"New","stage":"Internal: assessment working docs"},{"f":"03","name":"Systems and subscription inventory (tool audit)","type":"Template","purpose":"Every subscription, its cost, who uses it weekly, and AI features paid for but switched off","pages":"215, 288, 380","status":"New","stage":"Internal: assessment working docs"},{"f":"03","name":"Shadow AI use survey","type":"Checklist","purpose":"Find what staff already put into which tools, then sort it into the three data piles","pages":"241, 246","status":"New","stage":"Internal: assessment working docs"},{"f":"03","name":"Red-flag check","type":"Checklist","purpose":"Process that should not exist, owner who will not let go, knowledge only in heads, sunk-cost tool","pages":"202–204","status":"New","stage":"Internal: assessment working docs"},{"f":"04","name":"Loaded-hour calculator","type":"Template","purpose":"Salary plus on-costs divided by productive hours, built with the client's finance person","pages":"376–377, 383","status":"New","stage":"Internal: assessment working docs"},{"f":"04","name":"Candidate process scoring","type":"Framework","purpose":"Score 8 to 10 candidates out of ten on volume, pain and measurability; shortlist three","pages":"197–198, 201, 205","status":"New","stage":"Internal: assessment working docs"},{"f":"04","name":"Tally and opportunity table","type":"Template","purpose":"Volume × time × rate with a source column; honest haircut; non-labour savings; cash stopped versus capacity recovered","pages":"288, 372–383","status":"Existing to-do","todo":"Findings meeting artifacts (opportunity table)","stage":"Internal: assessment working docs"},{"f":"04","name":"Ten deployment patterns map","type":"Framework","purpose":"Match each opportunity to one of the ten patterns, with trigger, checkpoint and price","pages":"216–227","status":"New","stage":"Internal: assessment working docs"},{"f":"05","name":"Risk snapshot page","type":"Output format","purpose":"One page in the report: where data lives, what would embarrass them, shadow use already happening","pages":"239, 260, 288, 523–524","status":"Existing to-do","todo":"Findings meeting artifacts (risk page)","stage":"Internal: risk and governance working docs"},{"f":"05","name":"Data three-piles classification","type":"Framework","purpose":"Green, amber and red data for this business, and which tools each pile may enter","pages":"239–241, 246","status":"New","stage":"Internal: risk and governance working docs"},{"f":"05","name":"Risk tiering sheet","type":"Framework","purpose":"Every AI use in one of three tiers: affects a person's rights or money, reaches a customer, stays inside","pages":"523–524, 533","status":"New","stage":"Internal: risk and governance working docs"},{"f":"05","name":"One-page AI use policy (Appendix F4)","type":"Template","purpose":"Staff-facing rules: approved tools, what never goes in, human check, incidents; reviewed every six months","pages":"258–260, 453–454","status":"New","stage":"6. Delivery"},{"f":"05","name":"AI use-case register","type":"Template","purpose":"One row per system: owner, data, autonomy level, checkpoint, tools, sign-off and review dates","pages":"260, 525","status":"New","stage":"6. Delivery"},{"f":"05","name":"Sign-off rules and named checkpoints","type":"Framework","purpose":"Named approver per system, never-automated list, signed autonomy changes","pages":"261, 525–526","status":"New","stage":"6. Delivery"},{"f":"05","name":"Audit trail set-up","type":"Checklist","purpose":"Keep run history, approvals, pilot logs and incident notes findable and retained","pages":"261, 447","status":"New","stage":"Internal: risk and governance working docs"},{"f":"05","name":"Vendor due-diligence file","type":"Template","purpose":"Per AI product: vendor answers, dated data terms snapshot, data it touches","pages":"261–262, 447","status":"New","stage":"6. Delivery"},{"f":"05","name":"Risk and impact assessment","type":"Template","purpose":"For consequential systems: bias testing, impact analysis and records","pages":"447","status":"New","stage":"Internal: risk and governance working docs"},{"f":"05","name":"Incident response plan and incident log","type":"Template","purpose":"Stop, size, tell, fix forward, write the half-page; four-sentence client call rehearsed","pages":"244, 246, 447","status":"New","stage":"Internal: risk and governance working docs"},{"f":"05","name":"One-hour staff training and attendance sheet","type":"Template","purpose":"Three 20-minute blocks (tools in use, policy walk-through, hands-on); dated attendance kept","pages":"263","status":"New","stage":"6. Delivery"},{"f":"05","name":"Board, insurer and procurement answers","type":"Framework","purpose":"Prepared short answers to the questions boards, insurers and buyers ask","pages":"526–532","status":"New","stage":"Internal: risk and governance working docs"},{"f":"06","name":"Findings report (nine sections)","type":"Output format","purpose":"What we did, five findings, how the business runs, tally, recommend against, recommend, cost and return, do nothing, decision page","pages":"204, 384–394","status":"Existing to-do","todo":"Findings meeting artifacts (report)","stage":"4. Findings meeting"},{"f":"06","name":"Findings meeting run sheet","type":"Checklist","purpose":"Agenda and timings; recommendations against before recommendations for; do not fill the silence","pages":"290, 392–393","status":"New","stage":"Internal: findings meeting prep"},{"f":"06","name":"Retainer close script","type":"Template","purpose":"\"Who owns what we just found\": three options, monthly memo, 30-day first result, no lock-in; dated follow-up call","pages":"290–291, 293","status":"New","stage":"Internal: findings meeting prep"},{"f":"07","name":"Proposal template","type":"Template","purpose":"Two pages: phases each with a not-included line, what we need from you, baselines, kill criteria, payment, term","pages":"396–398, 406","status":"New","stage":"5. Proposal and engagement letter"},{"f":"07","name":"Baseline record","type":"Template","purpose":"Process measured and dated before each build, agreed in writing","pages":"228, 236, 397, 400","status":"New","stage":"6. Delivery"},{"f":"07","name":"Pilot one-pager","type":"Template","purpose":"Scope, named reviewers, 30-day calendar, graduation thresholds, at least three kill criteria","pages":"228–236","status":"New","stage":"Internal: build working docs"},{"f":"07","name":"Pilot log","type":"Template","purpose":"Every approval, edit and rejection recorded during the shadow run","pages":"236, 261","status":"New","stage":"Internal: build working docs"},{"f":"07","name":"Build spec","type":"Template","purpose":"Five sections: context, inputs with samples, outputs with a worked example, exceptions, acceptance criteria","pages":"247–255","status":"New","stage":"Internal: build working docs"},{"f":"07","name":"QC gate checklist","type":"Checklist","purpose":"Spec check, real-cases test, shadow run, maintainability, signed and dated","pages":"305, 310","status":"New","stage":"Internal: build working docs"},{"f":"07","name":"Blast-radius safety review","type":"Checklist","purpose":"Worst it can send, delete, spend or commit; rate limits, thresholds, reversibility","pages":"246","status":"New","stage":"Internal: build working docs"},{"f":"07","name":"Runbook and handover document","type":"Template","purpose":"What it does, where it runs, credentials, what failure looks like, how to restart","pages":"255, 396","status":"New","stage":"6. Delivery"},{"f":"08","name":"Weekly memo","type":"Template","purpose":"Under 250 words, every Friday: shipped, numbers, decisions needed, risks, next","pages":"400–401, 406","status":"New","stage":"7. Ongoing service"},{"f":"08","name":"One-page monthly results memo (Appendix F5)","type":"Template","purpose":"Same day each month, numbers first, against baseline, what broke, one decision","pages":"184, 337–338, 344, 455–456","status":"Existing to-do","todo":"Create a one-page monthly results memo for each client","stage":"7. Ongoing service"},{"f":"08","name":"Ninety-day readout","type":"Output format","purpose":"Four pages mirroring the findings report: baseline versus actual, the miss on page one, next three items, the ask","pages":"401–405","status":"New","stage":"7. Ongoing service"},{"f":"08","name":"Quarterly re-proposal agenda","type":"Template","purpose":"What the quarter returned, where the roadmap is, what is next, priced; ask for referrals and case studies","pages":"338–339, 344","status":"New","stage":"7. Ongoing service"},{"f":"08","name":"Quarterly register walk","type":"Checklist","purpose":"30 minutes a quarter checking each register row, owner and spot-check sample","pages":"260","status":"New","stage":"7. Ongoing service"},{"f":"08","name":"Expansion map (one page per client)","type":"Framework","purpose":"Untouched functions, their estimated leak, and which win earns the right to propose each","pages":"344, 393","status":"New","stage":"Internal: ongoing service prep"},{"f":"08","name":"Decision and scope-change record","type":"Template","purpose":"Same-day email confirmations, out-of-scope quote notes, dated sign-offs","pages":"324–325","status":"New","stage":"Internal: ongoing service prep"},{"f":"08","name":"Exit and handover pack","type":"Checklist","purpose":"Notice under the letter, current documentation, credentials transferred, transition hours","pages":"325–326, 453","status":"New","stage":"7. Ongoing service"}],"TYPES":["Template","Checklist","Framework","Output format","One-time practice item"],"INTERNAL":["Internal / practice","Internal: prospecting","Internal: assessment working docs","Internal: risk and governance working docs","Internal: findings meeting prep","Internal: build working docs","Internal: ongoing service prep"],"FLOW":[{"stage":"1. First contact","note":"Shadow audit sent unasked; the assessment offer goes to anyone who replies and takes the call","items":[{"name":"Shadow audit memo (Appendix F2)","pages":"450–451, 159","status":"New"},{"name":"Assessment offer one-pager","pages":"293, 520","status":"New"}]},{"stage":"2. Contracting before the assessment","note":"p319: every client signs an engagement letter before work starts. Ch41 places the letter after the proposal as well, so it appears twice","items":[{"name":"Engagement letter","pages":"319–321, 452–453","status":"Existing to-do"}]},{"stage":"3. Audit / assessment","note":"Two weeks inside the business; the client takes part but the working sheets are internal","items":[]},{"stage":"4. Findings meeting","note":"The report is presented, not emailed ahead (Ch29); Ch40 sends it 48 hours before","items":[{"name":"Findings report (nine sections, including the tally and the risk snapshot page)","pages":"384–394","status":"Existing to-do"}]},{"stage":"5. Proposal and engagement letter","note":"After the client says yes: the two-page proposal, then the letter","items":[{"name":"Proposal","pages":"396–398","status":"New"},{"name":"Engagement letter (the legal container for the proposal)","pages":"398–400, 452–453","status":"Existing to-do"},{"name":"Third-party services schedule (attached to the letter)","pages":"400","status":"New"}]},{"stage":"6. Delivery","note":"Baselines agreed in writing, then governance kit, builds and handover","items":[{"name":"Baseline record (agreed in writing before each build)","pages":"236, 397, 400","status":"New"},{"name":"One-page AI use policy (Appendix F4)","pages":"453–454, 258–260","status":"New"},{"name":"AI use-case register","pages":"260","status":"New"},{"name":"Sign-off rules and named checkpoints","pages":"261","status":"New"},{"name":"Vendor due-diligence file","pages":"261–262","status":"New"},{"name":"One-hour staff training and attendance sheet","pages":"263","status":"New"},{"name":"Runbook and handover document","pages":"255, 396","status":"New"}]},{"stage":"7. Ongoing service","note":"Weekly memo, monthly results memo, 90-day readout, quarterly reviews","items":[{"name":"Weekly memo","pages":"400–401","status":"New"},{"name":"Ninety-day readout","pages":"401–405","status":"New"},{"name":"Quarterly re-proposal meeting","pages":"338–339","status":"New"},{"name":"Quarterly register walk","pages":"260","status":"New"},{"name":"Exit and handover pack (only if the engagement ends)","pages":"325–326, 453","status":"New"},{"name":"One-page monthly results memo (Appendix F5)","pages":"455–456, 337–338","status":"Existing to-do"}]}],"LINKS":{"parentFolder":{"webViewLink":"https://drive.google.com/drive/folders/1MtY0hM2PJxCIjL1EXALBTusjr2xKy0bf"},"documents":{"Shadow audit memo (Appendix F2)":{"webViewLink":"https://docs.google.com/document/d/1WdeEtWjYq5WEYmgU8imQTm4rSPwar4CVIhNRmH1iasw/edit?usp=drivesdk","pdfExportUrl":"https://docs.google.com/document/d/1WdeEtWjYq5WEYmgU8imQTm4rSPwar4CVIhNRmH1iasw/export?format=pdf"},"Assessment offer one-pager":{"webViewLink":"https://docs.google.com/document/d/17tq0SgG2sB36ZzgUqUWh1ehL2cF-w-RbHKUZPBJtys8/edit?usp=drivesdk","pdfExportUrl":"https://docs.google.com/document/d/17tq0SgG2sB36ZzgUqUWh1ehL2cF-w-RbHKUZPBJtys8/export?format=pdf"},"Engagement letter template":{"webViewLink":"https://docs.google.com/document/d/13VAZJrV3qCSDiFhEbbhvHMeJFvWxAgrsOimjckIPiBU/edit?usp=drivesdk","pdfExportUrl":"https://docs.google.com/document/d/13VAZJrV3qCSDiFhEbbhvHMeJFvWxAgrsOimjckIPiBU/export?format=pdf"},"Third-party services schedule":{"webViewLink":"https://docs.google.com/document/d/1un28h7nU6wq4fBP4hyW4MOx_pdM7znvvdGbGd71d7bI/edit?usp=drivesdk","pdfExportUrl":"https://docs.google.com/document/d/1un28h7nU6wq4fBP4hyW4MOx_pdM7znvvdGbGd71d7bI/export?format=pdf"},"Findings report (nine sections)":{"webViewLink":"https://docs.google.com/document/d/1h6GpQuJK504tf8Oy1DkTCyWOCok1ZIhc6a7ZMOkvwTc/edit?usp=drivesdk","pdfExportUrl":"https://docs.google.com/document/d/1h6GpQuJK504tf8Oy1DkTCyWOCok1ZIhc6a7ZMOkvwTc/export?format=pdf"},"Proposal template":{"webViewLink":"https://docs.google.com/document/d/1bVAWWw8ge9Ay3d6A-73bqI7iiLtk2LEv6S6184ywUeo/edit?usp=drivesdk","pdfExportUrl":"https://docs.google.com/document/d/1bVAWWw8ge9Ay3d6A-73bqI7iiLtk2LEv6S6184ywUeo/export?format=pdf"},"Baseline record":{"webViewLink":"https://docs.google.com/document/d/1wcat1ZPJYT5zvLHK9cApWt33MiwNwRCsBh3iHrLOrmw/edit?usp=drivesdk","pdfExportUrl":"https://docs.google.com/document/d/1wcat1ZPJYT5zvLHK9cApWt33MiwNwRCsBh3iHrLOrmw/export?format=pdf"},"One-page AI use policy (Appendix F4)":{"webViewLink":"https://docs.google.com/document/d/1q49WrX1fsJX_0-F-0t5iVjw1FxJrTRm4Hnhp8Z_ChHM/edit?usp=drivesdk","pdfExportUrl":"https://docs.google.com/document/d/1q49WrX1fsJX_0-F-0t5iVjw1FxJrTRm4Hnhp8Z_ChHM/export?format=pdf"},"AI use-case register":{"webViewLink":"https://docs.google.com/document/d/1LuZofvKCkE9RQhGqFMN5tsU5a4Uikb2uHI_PX72aftc/edit?usp=drivesdk","pdfExportUrl":"https://docs.google.com/document/d/1LuZofvKCkE9RQhGqFMN5tsU5a4Uikb2uHI_PX72aftc/export?format=pdf"},"Sign-off rules and named checkpoints":{"webViewLink":"https://docs.google.com/document/d/1gCUkUjWzK1JCQYMClA0HSh9rZ2zLpnUKgWzMO4Uxvhw/edit?usp=drivesdk","pdfExportUrl":"https://docs.google.com/document/d/1gCUkUjWzK1JCQYMClA0HSh9rZ2zLpnUKgWzMO4Uxvhw/export?format=pdf"},"Vendor due-diligence file":{"webViewLink":"https://docs.google.com/document/d/1AapzmQSZSW6ducKZ780CRd8h3Iv3w2-tw3XMzb9_Qt8/edit?usp=drivesdk","pdfExportUrl":"https://docs.google.com/document/d/1AapzmQSZSW6ducKZ780CRd8h3Iv3w2-tw3XMzb9_Qt8/export?format=pdf"},"One-hour staff training and attendance sheet":{"webViewLink":"https://docs.google.com/document/d/1uAKvmPd6Ow5CotV2_Y4abnETEjQf4Thy3fed9SzMKrc/edit?usp=drivesdk","pdfExportUrl":"https://docs.google.com/document/d/1uAKvmPd6Ow5CotV2_Y4abnETEjQf4Thy3fed9SzMKrc/export?format=pdf"},"Runbook and handover document":{"webViewLink":"https://docs.google.com/document/d/1IGk2zwMXArXRo2s0bH6PC9CdOiGPeTP1L2nJIqdF9OA/edit?usp=drivesdk","pdfExportUrl":"https://docs.google.com/document/d/1IGk2zwMXArXRo2s0bH6PC9CdOiGPeTP1L2nJIqdF9OA/export?format=pdf"},"Weekly memo":{"webViewLink":"https://docs.google.com/document/d/1-w1smI60sUFHWyTIMf1m_zycRUlqpydYvMZYbn_6F1k/edit?usp=drivesdk","pdfExportUrl":"https://docs.google.com/document/d/1-w1smI60sUFHWyTIMf1m_zycRUlqpydYvMZYbn_6F1k/export?format=pdf"},"Ninety-day readout":{"webViewLink":"https://docs.google.com/document/d/1UCApLbMySfgDKvHyYxStHagDwGgPS9UXAD2LLpcIpak/edit?usp=drivesdk","pdfExportUrl":"https://docs.google.com/document/d/1UCApLbMySfgDKvHyYxStHagDwGgPS9UXAD2LLpcIpak/export?format=pdf"},"Quarterly re-proposal agenda":{"webViewLink":"https://docs.google.com/document/d/1wmjDrFi767HC_ovKVr6t8hj8v4YMqAkLg4ze8ZvDwgM/edit?usp=drivesdk","pdfExportUrl":"https://docs.google.com/document/d/1wmjDrFi767HC_ovKVr6t8hj8v4YMqAkLg4ze8ZvDwgM/export?format=pdf"},"Quarterly register walk":{"webViewLink":"https://docs.google.com/document/d/1ppVs3JaE4_5em6OpUpd6omak_0fCKvWj7qy7Dfmyu_M/edit?usp=drivesdk","pdfExportUrl":"https://docs.google.com/document/d/1ppVs3JaE4_5em6OpUpd6omak_0fCKvWj7qy7Dfmyu_M/export?format=pdf"},"Exit and handover pack":{"webViewLink":"https://docs.google.com/document/d/1lOcWnjoA5jgLbioLQxgBTxfFZkb35BrJVIB96X6ByN0/edit?usp=drivesdk","pdfExportUrl":"https://docs.google.com/document/d/1lOcWnjoA5jgLbioLQxgBTxfFZkb35BrJVIB96X6ByN0/export?format=pdf"},"One-page monthly results memo (Appendix F5)":{"webViewLink":"https://docs.google.com/document/d/10HreoJxWk3d8Uxd5_mBBBrAMJX9hQ0z2b5pHGnxRfFU/edit?usp=drivesdk","pdfExportUrl":"https://docs.google.com/document/d/10HreoJxWk3d8Uxd5_mBBBrAMJX9hQ0z2b5pHGnxRfFU/export?format=pdf"}}}};
+
+    const { FOLDERS, DOCS, TYPES, INTERNAL, FLOW } = DATA;
+
+    const state = { stage: "all", folder: "all", type: "all", status: "all" };
+
+    function esc(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[ch]));
+    }
+
+    function folderCode(id) {
+      const folder = FOLDERS.find((item) => item.id === id);
+      return (folder ? folder.name : id).split(" ")[0];
+    }
+
+    function statusHTML(status, todo) {
+      const cls = status === "Existing to-do" ? "tag-existing" : "tag-new";
+      const label = `<span class="${cls}">${esc(status)}</span>`;
+      return todo ? `${label}: ${esc(todo)}` : label;
+    }
+
+    function stageText(doc) {
+      return doc.also ? `${doc.stage}; ${doc.also}` : doc.stage;
+    }
+
+    function fileFor(name) {
+      const file = DATA.LINKS.documents[name];
+      if (!file || !file.webViewLink) return null;
+      return file;
+    }
+
+    function nameHTML(name) {
+      const file = fileFor(name);
+      if (!file) return esc(name);
+      const pdf = file.pdfExportUrl
+        ? `<a class="pdf-link" href="${esc(file.pdfExportUrl)}" target="_blank" rel="noopener noreferrer" aria-label="PDF: ${esc(name)}">PDF</a>`
+        : "";
+      return `<span class="doc-title"><a class="doc-link" href="${esc(file.webViewLink)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a> ${pdf}</span>`;
+    }
+
+    function option(value, label) {
+      return `<option value="${esc(value)}">${esc(label)}</option>`;
+    }
+
+    function fillFilters() {
+      const stages = [...FLOW.map((item) => item.stage), ...INTERNAL];
+      document.getElementById("filter-stage").innerHTML = [
+        option("all", "All stages"),
+        ...stages.map((stage) => option(stage, stage))
+      ].join("");
+      document.getElementById("filter-folder").innerHTML = [
+        option("all", "All folders"),
+        ...FOLDERS.map((folder) => option(folder.id, folder.name))
+      ].join("");
+      document.getElementById("filter-type").innerHTML = [
+        option("all", "All types"),
+        ...TYPES.map((type) => option(type, type))
+      ].join("");
+      document.getElementById("filter-status").innerHTML = [
+        option("all", "All statuses"),
+        option("Existing to-do", "Existing to-do"),
+        option("New", "New")
+      ].join("");
+    }
+
+    function renderFlow() {
+      const steps = FLOW.reduce((sum, item) => sum + item.items.length, 0);
+      document.getElementById("workflow-caption").textContent =
+        `${FLOW.length} stages, ${steps} client-facing template steps, in the order the book describes. Click a stage or a template to filter the document list below to that stage. The engagement letter appears twice: p319 says every client signs it before work starts, and Ch41 describes it after the proposal.`;
+
+      document.getElementById("flow").innerHTML = FLOW.map((item, index) => {
+        const detail = item.items.length === 0
+          ? `<p class="quiet">No client-facing document at this stage. The interviews, walkthroughs and tallies stay with you.</p>`
+          : `<table class="mini-table">
+              <thead>
+                <tr>
+                  <th scope="col">Client template</th>
+                  <th scope="col">Book page</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${item.items.map((template) => `<tr>
+                  <td data-label="Client template"><button type="button" class="template-jump" data-jump="${esc(item.stage)}">${esc(template.name)}</button></td>
+                  <td data-label="Book page">${esc(template.pages)}</td>
+                  <td data-label="Status">${statusHTML(template.status)}</td>
+                </tr>`).join("")}
+              </tbody>
+            </table>`;
+        return `<li class="stage" data-stage-block="${esc(item.stage)}">
+          <div class="stage-index"><span>${index + 1}</span></div>
+          <div class="stage-body">
+            <h3><button type="button" class="stage-jump" data-jump="${esc(item.stage)}" aria-pressed="false">${esc(item.stage)}</button></h3>
+            <p class="stage-note">${esc(item.note)}</p>
+            ${detail}
+          </div>
+        </li>`;
+      }).join("");
+    }
+
+    function renderDocs() {
+      const body = DOCS.map((doc, index) => `<tr data-id="${index}" data-stage="${esc(doc.stage)}" data-also="${esc(doc.also || "")}" data-folder="${esc(doc.f)}" data-type="${esc(doc.type)}" data-status="${esc(doc.status)}">
+        <td>${esc(folderCode(doc.f))}</td>
+        <td class="doc-name">${nameHTML(doc.name)}</td>
+        <td>${esc(doc.type)}</td>
+        <td>${esc(doc.purpose)}</td>
+        <td>${esc(doc.pages)}</td>
+        <td>${statusHTML(doc.status, doc.todo)}</td>
+        <td>${esc(stageText(doc))}</td>
+      </tr>`).join("");
+      document.querySelector("#doc-table tbody").innerHTML = body;
+
+      document.getElementById("doc-cards").innerHTML = DOCS.map((doc, index) => `<article class="card" id="card-${index}" data-id="${index}">
+        <p class="eyebrow">Document</p>
+        <h3>${nameHTML(doc.name)}</h3>
+        <dl>
+          <div><dt>Folder</dt><dd>${esc(folderCode(doc.f))}</dd></div>
+          <div><dt>Type</dt><dd>${esc(doc.type)}</dd></div>
+          <div class="span-2"><dt>Purpose</dt><dd>${esc(doc.purpose)}</dd></div>
+          <div><dt>Pages</dt><dd>${esc(doc.pages)}</dd></div>
+          <div class="span-2"><dt>Status</dt><dd>${statusHTML(doc.status, doc.todo)}</dd></div>
+          <div class="span-2"><dt>Workflow stage</dt><dd>${esc(stageText(doc))}</dd></div>
+        </dl>
+      </article>`).join("");
+    }
+
+    function matches(row) {
+      const also = row.dataset.also || "";
+      return (state.stage === "all" || row.dataset.stage === state.stage || (also !== "" && also === state.stage))
+        && (state.folder === "all" || row.dataset.folder === state.folder)
+        && (state.type === "all" || row.dataset.type === state.type)
+        && (state.status === "all" || row.dataset.status === state.status);
+    }
+
+    function apply() {
+      const rows = document.querySelectorAll("#doc-table tbody tr");
+      let shown = 0;
+      rows.forEach((row) => {
+        const ok = matches(row);
+        row.hidden = !ok;
+        const card = document.getElementById(`card-${row.dataset.id}`);
+        if (card) card.hidden = !ok;
+        if (ok) shown += 1;
+      });
+      document.getElementById("doc-count").textContent = `${shown} of ${rows.length} shown`;
+      document.getElementById("doc-stage-note").textContent = state.stage === "all" ? "" : ` · Workflow stage: ${state.stage}`;
+      document.querySelectorAll(".stage").forEach((stage) => {
+        const on = stage.dataset.stageBlock === state.stage;
+        stage.classList.toggle("is-active", on);
+        const button = stage.querySelector(".stage-jump");
+        if (button) button.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      const filtered = state.stage !== "all" || state.folder !== "all" || state.type !== "all" || state.status !== "all";
+      document.getElementById("show-all").classList.toggle("is-filtered", filtered);
+      for (const key of ["stage", "folder", "type", "status"]) {
+        const select = document.getElementById(`filter-${key}`);
+        if (select.value !== state[key]) select.value = state[key];
+      }
+    }
+
+    function jump(stage) {
+      state.stage = stage;
+      state.folder = "all";
+      state.type = "all";
+      state.status = "all";
+      apply();
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const target = document.getElementById("documents");
+      const top = target.getBoundingClientRect().top + window.scrollY - 12;
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
+    }
+
+    function showAll() {
+      state.stage = "all";
+      state.folder = "all";
+      state.type = "all";
+      state.status = "all";
+      apply();
+    }
+
+    function bind() {
+      document.getElementById("flow").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-jump]");
+        if (!button) return;
+        jump(button.dataset.jump);
+      });
+      for (const key of ["stage", "folder", "type", "status"]) {
+        document.getElementById(`filter-${key}`).addEventListener("change", (event) => {
+          state[key] = event.target.value;
+          apply();
+        });
+      }
+      document.getElementById("show-all").addEventListener("click", showAll);
+    }
+
+    fillFilters();
+    renderFlow();
+    renderDocs();
+    bind();
+    apply();
+  </script>
+</body>
+</html>
